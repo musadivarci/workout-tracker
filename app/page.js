@@ -11,13 +11,13 @@ import {
   TrendingUp, 
   History, 
   ChevronDown, 
-  Zap,
   RefreshCw,
   Cloud,
   AlertTriangle,
   RotateCcw,
   ExternalLink,
-  ShieldCheck
+  ShieldCheck,
+  Calendar
 } from "lucide-react";
 
 // Check for valid Supabase credentials
@@ -52,7 +52,7 @@ const DISPLAY_NAMES = {
   "Dumbbell Squat": "Leg Press"
 };
 
-// Exact 3-day program template (used to match ordering & meta)
+// Exact 3-day program template
 const DEFAULT_EXERCISES = {
   1: [
     { id: "ex-1-1", day_no: 1, sort_order: 1, name: "Dumbbell Bench Press", increment_kg: 2.5, default_weight: 20 },
@@ -85,6 +85,29 @@ const DEFAULT_EXERCISES = {
     { id: "ex-3-9", day_no: 3, sort_order: 9, name: "Shrugs", increment_kg: 2.5, default_weight: 20 }
   ]
 };
+
+// Calculates "xx gündür bu ağırlıktasın" footnote
+function getDaysAtWeightText(ex) {
+  if (ex.virtual) return "Vücut ağırlığı";
+  if (!ex.last_increase_at) {
+    return "Başlangıç ağırlığı";
+  }
+
+  const since = new Date(ex.last_increase_at);
+  if (isNaN(since.getTime())) return "Başlangıç ağırlığı";
+
+  const now = new Date();
+  const diffTime = now.getTime() - since.getTime();
+  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+  if (diffDays <= 0) {
+    return "Bugün bu ağırlığa geçtin";
+  } else if (diffDays === 1) {
+    return "1 gündür bu ağırlıktasın";
+  } else {
+    return `${diffDays} gündür bu ağırlıktasın`;
+  }
+}
 
 function getDayExercises(dayNo, items) {
   const defaults = DEFAULT_EXERCISES[dayNo] || [];
@@ -141,6 +164,7 @@ function Exercise({ ex, index, expanded, onToggle, workoutId, reload, onNeedWork
     : null;
 
   const suggested = +(kg + increment).toFixed(2);
+  const daysAtWeightText = getDaysAtWeightText(ex);
 
   const handleStep = (delta) => {
     const newWeight = Math.max(0, +(Number(kg) + delta).toFixed(2));
@@ -288,16 +312,19 @@ function Exercise({ ex, index, expanded, onToggle, workoutId, reload, onNeedWork
   return (
     <article className={`exercise-row ${expanded ? "is-open" : ""} ${saved ? "is-completed" : ""}`}>
       <button className="exercise-summary" onClick={onToggle} aria-expanded={expanded}>
-        <span className="exercise-index">{saved ? <Check size={16} /> : index + 1}</span>
+        <span className="exercise-index">{saved ? <Check size={14} /> : index + 1}</span>
+        
         <div className="exercise-title-wrap">
           <h3 className="exercise-name">{displayName}</h3>
           <div className="exercise-meta-preview">
+            <span className="footnote-streak">{daysAtWeightText}</span>
             {ex.previous_weight != null && (
-              <span className="prev-tag">Önceki: {ex.previous_weight} kg</span>
+              <span className="prev-tag">• Önceki: {ex.previous_weight} kg</span>
             )}
             {pct > 0 && <span className="stat-tag progression">+{pct}%</span>}
           </div>
         </div>
+
         <div className="exercise-summary-right">
           <div className="weight-pill">
             {isBodyweight ? "Vücut Ağırlığı" : ex.last_weight != null ? `${ex.last_weight} kg` : "— kg"}
@@ -319,13 +346,12 @@ function Exercise({ ex, index, expanded, onToggle, workoutId, reload, onNeedWork
           ) : (
             <>
               <div className="detail-meta-bar">
-                <span>
-                  {ex.last_increase_at
-                    ? `Son artış: ${new Date(ex.last_increase_at).toLocaleDateString("tr-TR")}`
-                    : `Artış adımı: ${increment} kg`}
+                <span className="detail-footnote">
+                  <Calendar size={13} style={{ display: "inline", verticalAlign: "middle", marginRight: 4 }} />
+                  {daysAtWeightText} • Artış adımı: {increment} kg
                 </span>
                 {saved ? (
-                  <span className="stat-tag done"><Check size={12} /> Buluta Kaydedildi</span>
+                  <span className="stat-tag done"><Check size={12} /> Kaydedildi</span>
                 ) : (
                   pct > 0 && <span className="stat-tag progression"><TrendingUp size={12} /> +%{pct}</span>
                 )}
@@ -343,7 +369,7 @@ function Exercise({ ex, index, expanded, onToggle, workoutId, reload, onNeedWork
                   onClick={() => handleStep(-increment)}
                   aria-label="Ağırlığı Azalt"
                 >
-                  <Minus size={22} />
+                  <Minus size={20} />
                 </button>
                 <div className="stepper-display">
                   <span className="stepper-val">{kg}</span>
@@ -354,7 +380,7 @@ function Exercise({ ex, index, expanded, onToggle, workoutId, reload, onNeedWork
                   onClick={() => handleStep(increment)}
                   aria-label="Ağırlığı Artır"
                 >
-                  <Plus size={22} />
+                  <Plus size={20} />
                 </button>
               </div>
 
@@ -369,7 +395,7 @@ function Exercise({ ex, index, expanded, onToggle, workoutId, reload, onNeedWork
               {/* History Toggle */}
               <div>
                 <button className="history-toggle-btn" onClick={toggleHistory}>
-                  <History size={15} />
+                  <History size={14} />
                   {historyOpen ? "Geçmişi Gizle" : "Ağırlık Gelişim Geçmişi"}
                 </button>
               </div>
@@ -401,11 +427,11 @@ function Exercise({ ex, index, expanded, onToggle, workoutId, reload, onNeedWork
               >
                 {saved ? (
                   <>
-                    <Check size={18} /> Kaydedildi (Bulut Senkron)
+                    <Check size={16} /> Kaydedildi
                   </>
                 ) : (
                   <>
-                    <Zap size={18} /> {busy ? "Buluta Kaydediliyor…" : "Seti Kaydet"}
+                    {busy ? "Kaydediliyor…" : "Seti Kaydet"}
                   </>
                 )}
               </button>
@@ -426,16 +452,16 @@ function DayView({ day, items, reload, activeWorkoutId, onStartWorkout, onFinish
     <section className="day-session-card">
       <div className="day-session-head">
         <div>
-          <span className="day-info-eyebrow">GÜN {day.n} PROGRAMI</span>
+          <span className="day-info-eyebrow">GÜN {day.n}</span>
           <h2 className="day-info-title">{day.t}</h2>
         </div>
         {activeWorkoutId ? (
           <button className="session-btn finish" onClick={() => onFinishWorkout(day.n)}>
-            <Flag size={16} /> Bitir
+            <Flag size={14} /> Bitir
           </button>
         ) : (
           <button className="session-btn start" onClick={() => onStartWorkout(day.n)}>
-            <Play size={16} /> Başlat
+            <Play size={14} /> Başlat
           </button>
         )}
       </div>
@@ -503,29 +529,7 @@ export default function Home() {
     }
 
     try {
-      // 1. Try RPC get_exercises_with_last_session
-      const fetchPromise = Promise.all(
-        DAYS.map(d => supabase.rpc("get_exercises_with_last_session", { p_day_no: d.n, p_user_id: ANON_USER_ID }))
-      );
-      const timeoutPromise = new Promise((_, reject) => 
-        setTimeout(() => reject(new Error("Veritabanı yanıt vermedi (Proje uykuda olabilir).")), 4500)
-      );
-
-      const rs = await Promise.race([fetchPromise, timeoutPromise]);
-      const hasValidRpcData = rs.some(r => !r.error && r.data && r.data.length > 0);
-
-      if (hasValidRpcData) {
-        const next = {};
-        DAYS.forEach((d, i) => {
-          next[d.n] = (!rs[i].error && rs[i].data?.length > 0) ? rs[i].data : DEFAULT_EXERCISES[d.n];
-        });
-        setDaysData(next);
-        setDbState({ status: "connected", error: "" });
-        setLoading(false);
-        return;
-      }
-
-      // 2. Direct fallback to exercises table
+      // 1. Fetch active exercises
       const { data: allExercises, error: exErr } = await supabase
         .from("exercises")
         .select("id,day_no,sort_order,name,increment_kg,default_weight,active")
@@ -536,46 +540,73 @@ export default function Home() {
         throw new Error(exErr.message || "exercises tablosuna erişilemedi.");
       }
 
-      if (allExercises && allExercises.length > 0) {
-        const { data: sets } = await supabase
-          .from("workout_sets")
-          .select("exercise_id,weight_kg,created_at")
-          .eq("user_id", ANON_USER_ID)
-          .order("created_at", { ascending: false });
+      // 2. Fetch workout sets ordered by created_at desc to calculate true current weight and streak
+      const { data: sets, error: setsErr } = await supabase
+        .from("workout_sets")
+        .select("exercise_id,weight_kg,created_at")
+        .eq("user_id", ANON_USER_ID)
+        .order("created_at", { ascending: false });
 
-        const latestWeightMap = {};
-        if (sets) {
-          for (const s of sets) {
-            if (latestWeightMap[s.exercise_id] === undefined) {
-              latestWeightMap[s.exercise_id] = {
-                last_weight: s.weight_kg,
-                last_increase_at: s.created_at
-              };
-            }
-          }
-        }
-
-        const next = {};
-        DAYS.forEach(d => {
-          const dayExs = allExercises
-            .filter(e => e.day_no === d.n)
-            .map(e => ({
-              ...e,
-              last_weight: latestWeightMap[e.id]?.last_weight ?? e.default_weight,
-              last_increase_at: latestWeightMap[e.id]?.last_increase_at
-            }));
-          next[d.n] = dayExs.length ? dayExs : DEFAULT_EXERCISES[d.n];
-        });
-
-        setDaysData(next);
-        setDbState({ status: "connected", error: "" });
-        setLoading(false);
-        return;
+      if (setsErr) {
+        console.warn("Could not fetch sets:", setsErr.message);
       }
 
-      // If empty table, try to auto-seed
-      throw new Error("Veritabanında egzersiz tablosu boş. Lütfen SQL Editor'den full_setup.sql çalıştırın.");
+      // Group sets by exercise_id and compute current weight, streak start date, and previous weight
+      const exerciseStreakMap = {};
+      if (sets && sets.length > 0) {
+        const setsByEx = {};
+        for (const s of sets) {
+          if (!setsByEx[s.exercise_id]) {
+            setsByEx[s.exercise_id] = [];
+          }
+          setsByEx[s.exercise_id].push(s);
+        }
 
+        for (const exId in setsByEx) {
+          const list = setsByEx[exId];
+          if (list.length > 0) {
+            const currentWeight = Number(list[0].weight_kg);
+            let streakStart = list[0].created_at;
+            let previousWeight = undefined;
+
+            for (let i = 0; i < list.length; i++) {
+              const w = Number(list[i].weight_kg);
+              if (w === currentWeight) {
+                streakStart = list[i].created_at;
+              } else {
+                previousWeight = w;
+                break;
+              }
+            }
+
+            exerciseStreakMap[exId] = {
+              last_weight: currentWeight,
+              last_increase_at: streakStart,
+              previous_weight: previousWeight
+            };
+          }
+        }
+      }
+
+      const next = {};
+      DAYS.forEach(d => {
+        const dayExs = (allExercises || [])
+          .filter(e => e.day_no === d.n)
+          .map(e => {
+            const streakInfo = exerciseStreakMap[e.id];
+            return {
+              ...e,
+              last_weight: streakInfo?.last_weight ?? e.default_weight,
+              last_increase_at: streakInfo?.last_increase_at || null,
+              previous_weight: streakInfo?.previous_weight
+            };
+          });
+        next[d.n] = dayExs.length ? dayExs : DEFAULT_EXERCISES[d.n];
+      });
+
+      setDaysData(next);
+      setDbState({ status: "connected", error: "" });
+      setLoading(false);
     } catch (err) {
       console.error("Database connection error:", err);
       setDbState({
@@ -647,31 +678,31 @@ export default function Home() {
     return (
       <main className="loading-center">
         <div className="loading-spinner" />
-        <p className="loading-text">Veritabanına bağlanılıyor ve canlı veriler çekiliyor…</p>
-        <span className="loading-subtext">Cihazlar arası eşitlik için doğrudan bulut sorgulanıyor.</span>
+        <p className="loading-text">Veritabanına bağlanılıyor…</p>
+        <span className="loading-subtext">Kayıtlar senkronize ediliyor</span>
       </main>
     );
   }
 
-  // 2. DATABASE ERROR / PAUSED SCREEN (No LocalStorage fallback)
+  // 2. DATABASE ERROR / PAUSED SCREEN
   if (dbState.status === "error" || dbState.status === "not_configured") {
     return (
       <main className="db-offline-screen">
         <div className="db-offline-card">
           <div className="offline-icon-wrap">
-            <AlertTriangle size={36} className="offline-icon" />
+            <AlertTriangle size={30} className="offline-icon" />
           </div>
 
           <h2 className="offline-title">
             {dbState.status === "not_configured" 
               ? "Veritabanı Ayarları Eksik" 
-              : "Veritabanı Bağlantısı Bekleniyor"}
+              : "Veritabanı Bekleniyor"}
           </h2>
 
           <p className="offline-desc">
             {dbState.status === "not_configured"
               ? "Vercel üzerinde NEXT_PUBLIC_SUPABASE_URL ve ANON_KEY değişkenleri tanımlanmamış."
-              : "Supabase veritabanı uykuda (Paused) olabilir veya uyanıyor. Veri kaybını ve cihazlar arası tutarsızlığı önlemek için yerel kayıt devre dışı bırakılmıştır."}
+              : "Supabase veritabanı uykuda (Paused) olabilir veya uyanıyor. Veri kaybını önlemek için yerel hafıza yerine doğrudan bulut bağlantısı bekleniyor."}
           </p>
 
           {dbState.error && (
@@ -682,7 +713,7 @@ export default function Home() {
 
           <div className="offline-auto-retry">
             <span className="pulse-dot warn" />
-            <span><strong>{retryCountdown}</strong> saniye sonra otomatik tekrar denenecek…</span>
+            <span><strong>{retryCountdown}</strong> saniye sonra tekrar denenecek…</span>
           </div>
 
           <div className="offline-actions">
@@ -690,7 +721,7 @@ export default function Home() {
               className="btn-retry" 
               onClick={() => { setLoading(true); loadData(); }}
             >
-              <RotateCcw size={17} /> Şimdi Tekrar Dene
+              <RotateCcw size={16} /> Şimdi Yeniden Dene
             </button>
 
             <a 
@@ -699,13 +730,13 @@ export default function Home() {
               rel="noopener noreferrer" 
               className="btn-supabase-link"
             >
-              <ExternalLink size={16} /> Supabase Konsoluna Git (Resume Project)
+              <ExternalLink size={15} /> Supabase Paneli (Resume Project)
             </a>
           </div>
 
           <div className="offline-guarantee">
-            <ShieldCheck size={16} />
-            <span>Tüm antrenman verileriniz yalnızca merkezi bulutta tutulur.</span>
+            <ShieldCheck size={15} />
+            <span>Kayıtlarınız merkezi bulut veritabanında saklanır.</span>
           </div>
         </div>
       </main>
@@ -716,21 +747,21 @@ export default function Home() {
 
   return (
     <main className="shell">
-      {/* App Header */}
+      {/* App Header - Swedish Minimalist */}
       <header className="app-header">
         <div>
           <div className="brand-badge">
             <span className="dot" />
-            <span>ATHLETIC TRACKER</span>
+            <span>TRÄNING • V1.0</span>
           </div>
           <h1 className="app-title">Antrenman Takibi</h1>
-          <p className="app-subtitle">İlerleyen yükleme ve güç kayıtların</p>
+          <p className="app-subtitle">Kişisel güç ve ilerleme günlüğü</p>
         </div>
 
         <div className="header-actions">
           {/* Cloud Live Status */}
-          <div className="sync-status-badge connected" title="Tüm cihazlar Supabase veritabanı ile canlı eşleşiyor">
-            <Cloud size={14} className="badge-icon ok" />
+          <div className="sync-status-badge connected" title="Veritabanı ile canlı eşleşme aktif">
+            <Cloud size={13} className="badge-icon ok" />
             <span className="badge-text">Bulut Canlı</span>
           </div>
 
@@ -745,7 +776,7 @@ export default function Home() {
             aria-label="Buluttan Verileri Yenile"
             title="Diğer cihazlardan gelen son kayıtları çek"
           >
-            <RefreshCw size={17} />
+            <RefreshCw size={15} />
           </button>
         </div>
       </header>
