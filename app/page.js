@@ -57,8 +57,8 @@ const DEFAULT_EXERCISES = {
   1: [
     { id: "ex-1-1", day_no: 1, sort_order: 1, name: "Dumbbell Bench Press", increment_kg: 2.5, default_weight: 20 },
     { id: "ex-1-2", day_no: 1, sort_order: 2, name: "Incline Barbell Bench Press", increment_kg: 2.5, default_weight: 35 },
-    { id: "ex-1-3", day_no: 1, sort_order: 3, name: "Şınav", virtual: true, note: "3 set x tükenişe kadar (kontrollü tempo)", increment_kg: 0, last_weight: null },
-    { id: "ex-1-4", day_no: 1, sort_order: 4, name: "Fly Machine", increment_kg: 2.5, default_weight: 65 },
+    { id: "ex-1-3", day_no: 1, sort_order: 3, name: "Fly Machine", increment_kg: 2.5, default_weight: 65 },
+    { id: "ex-1-4", day_no: 1, sort_order: 4, name: "Şınav", virtual: true, note: "3 set x tükenişe kadar (kontrollü tempo)", increment_kg: 0, last_weight: null },
     { id: "ex-1-5", day_no: 1, sort_order: 5, name: "Cable Pushdown", increment_kg: 2.5, default_weight: 25 },
     { id: "ex-1-6", day_no: 1, sort_order: 6, name: "Lying Triceps Extension", increment_kg: 2.5, default_weight: 15 },
     { id: "ex-1-7", day_no: 1, sort_order: 7, name: "Mekik (Crunch)", virtual: true, note: "3 set x 12-15 tekrar kontrollü tempo", increment_kg: 0, last_weight: null }
